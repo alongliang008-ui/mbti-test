@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MBTI 性格测试</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif;
+    background: #f5f5f7;
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+  }
+  .card {
+    background: #fff;
+    border-radius: 18px;
+    padding: 40px;
+    max-width: 620px;
+    width: 100%;
+    box-shadow: 0 4px 24px rgba(0,0,0,0.08);
+  }
+
+  /* 开始页 */
+  .start-title { font-size: 28px; font-weight: 700; color: #1d1d1f; margin-bottom: 10px; }
+  .start-sub { font-size: 15px; color: #6e6e73; margin-bottom: 8px; line-height: 1.6; }
+  .start-info { font-size: 13px; color: #aaa; margin-bottom: 32px; }
+  .btn-start {
+    background: #1d1d1f; color: #fff;
+    border: none; border-radius: 12px;
+    padding: 14px 40px; font-size: 16px;
+    cursor: pointer; transition: opacity .2s;
+  }
+  .btn-start:hover { opacity: 0.8; }
+
+  /* 答题页 */
+  .progress-bar-bg {
+    background: #e5e5ea; border-radius: 4px;
+    height: 4px; margin-bottom: 28px;
+  }
+  .progress-bar { background: #1d1d1f; height: 4px; border-radius: 4px; transition: width .3s; }
+  .q-num { font-size: 13px; color: #aaa; margin-bottom: 10px; }
+  .q-text { font-size: 20px; font-weight: 600; color: #1d1d1f; margin-bottom: 28px; line-height: 1.5; }
+  .options { display: flex; flex-direction: column; gap: 12px; }
+  .opt-btn {
+    background: #f5f5f7; border: 2px solid transparent;
+    border-radius: 12px; padding: 16px 20px;
+    font-size: 15px; color: #1d1d1f; cursor: pointer;
+    text-align: left; transition: all .15s;
+  }
+  .opt-btn:hover { border-color: #1d1d1f; background: #fff; }
+  .opt-label { font-weight: 600; margin-right: 8px; color: #aaa; }
+
+  /* 结果页 */
+  .result-type {
+    font-size: 52px; font-weight: 800; color: #1d1d1f;
+    letter-spacing: 4px; margin-bottom: 6px;
+  }
+  .result-name { font-size: 20px; color: #6e6e73; margin-bottom: 20px; }
+  .result-desc {
+    font-size: 15px; color: #3d3d3f; line-height: 1.8;
+    background: #f5f5f7; border-radius: 12px;
+    padding: 20px; margin-bottom: 24px;
+  }
+  .dims { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 28px; }
+  .dim-item {
+    background: #f5f5f7; border-radius: 10px; padding: 12px 16px;
+  }
+  .dim-label { font-size: 12px; color: #aaa; margin-bottom: 4px; }
+  .dim-bar-bg { background: #e5e5ea; border-radius: 4px; height: 6px; margin-bottom: 4px; }
+  .dim-bar { height: 6px; border-radius: 4px; background: #1d1d1f; }
+  .dim-text { font-size: 13px; color: #3d3d3f; font-weight: 600; }
+  .btn-restart {
+    background: #f5f5f7; color: #1d1d1f;
+    border: none; border-radius: 12px;
+    padding: 14px 40px; font-size: 15px;
+    cursor: pointer; transition: opacity .2s; width: 100%;
+  }
+  .btn-restart:hover { opacity: 0.7; }
+</style>
+</head>
+<body>
+<div class="card" id="app"></div>
+
+<script>
+const questions = [
+  // E/I (A=E, B=I)
+  { dim: 'EI', text: '周末你更倾向于？', a: '和朋友聚会、出门社交', b: '一个人待在家里放松' },
+  { dim: 'EI', text: '在陌生的场合，你通常会？', a: '主动开口结识新朋友', b: '等待别人先来找你' },
+  { dim: 'EI', text: '感到疲惫时，你会选择？', a: '约朋友出去散散心', b: '一个人安静地充电' },
+  { dim: 'EI', text: '你更享受哪种交流方式？', a: '热闹的群体讨论', b: '和少数人深入长聊' },
+  { dim: 'EI', text: '做重要决定前，你倾向于？', a: '和不同的人讨论听取意见', b: '自己独立思考后决定' },
+  { dim: 'EI', text: '你的能量主要来自于？', a: '与人互动、社交活动', b: '独处、安静的时光' },
+  { dim: 'EI', text: '工作或学习时，你更喜欢？', a: '有同伴一起、相互讨论', b: '安静独立地进行' },
+  { dim: 'EI', text: '聚会结束后，你通常感觉？', a: '精力充沛、意犹未尽', b: '有些疲惫、需要独处恢复' },
+
+  // S/N (A=S, B=N)
+  { dim: 'SN', text: '解决问题时，你更信赖？', a: '亲身经验和已有事实', b: '直觉和对未来的判断' },
+  { dim: 'SN', text: '学习新知识时，你倾向于？', a: '从基础开始、一步一步来', b: '先抓大框架，再补细节' },
+  { dim: 'SN', text: '你更感兴趣的话题是？', a: '实际发生的事情和具体经历', b: '可能性、理论和未来趋势' },
+  { dim: 'SN', text: '阅读时你更关注？', a: '具体的细节和字面含义', b: '深层的寓意和整体概念' },
+  { dim: 'SN', text: '你更欣赏哪类人？', a: '脚踏实地、注重细节的人', b: '富有创意、善于创新的人' },
+  { dim: 'SN', text: '描述一件事时，你习惯？', a: '精确具体地描述过程', b: '用比喻或类比来表达' },
+  { dim: 'SN', text: '你更关注的是？', a: '眼前正在发生的现实', b: '未来可能出现的变化' },
+  { dim: 'SN', text: '选择工作时，你更看重？', a: '清晰的流程和明确的职责', b: '需要创意和探索的空间' },
+
+  // T/F (A=T, B=F)
+  { dim: 'TF', text: '做决定时，你优先考虑？', a: '逻辑分析和客观效果', b: '对他人的影响和感受' },
+  { dim: 'TF', text: '朋友来找你倾诉，你会？', a: '帮他理清问题、给出建议', b: '先安慰情绪、表达理解' },
+  { dim: 'TF', text: '你认为更重要的是？', a: '公平和原则', b: '和谐和体谅' },
+  { dim: 'TF', text: '评价一个方案，你首先看？', a: '逻辑是否严密、是否有效', b: '是否照顾到了各方感受' },
+  { dim: 'TF', text: '指出别人的错误时，你倾向于？', a: '直接说明问题所在', b: '注意措辞，避免伤害对方' },
+  { dim: 'TF', text: '你更佩服哪类人？', a: '思维缜密、客观理性的人', b: '热情真诚、富有同理心的人' },
+  { dim: 'TF', text: '工作中遇到分歧，你倾向于？', a: '就事论事，以结果为导向', b: '照顾各方感受后再做决定' },
+  { dim: 'TF', text: '被批评时，你更在意？', a: '批评是否有道理、是否准确', b: '对方说话的方式和态度' },
+
+  // J/P (A=J, B=P)
+  { dim: 'JP', text: '出去旅行前，你通常会？', a: '提前规划好行程和住宿', b: '大概有个方向，随心而走' },
+  { dim: 'JP', text: '你的房间或桌面通常是？', a: '整洁有序，东西各归其位', b: '有点乱，但自己知道在哪' },
+  { dim: 'JP', text: '面对截止日期，你习惯？', a: '提前完成，留出余量', b: '最后时刻冲刺，反而高效' },
+  { dim: 'JP', text: '你更喜欢的生活方式是？', a: '规律稳定，按计划进行', b: '灵活多变，保持开放' },
+  { dim: 'JP', text: '处理待办事项时，你倾向于？', a: '列清单，逐条完成', b: '凭感觉，想到什么做什么' },
+  { dim: 'JP', text: '开始一项新任务时，你会？', a: '先想好步骤再动手', b: '边做边想，走一步看一步' },
+  { dim: 'JP', text: '对于生活中的意外变化，你？', a: '有些烦躁，打乱了计划', b: '觉得挺好，增加了趣味' },
+  { dim: 'JP', text: '完成一件事后，你感觉？', a: '如释重负，终于了结了', b: '有点不舍，还有很多可能' },
+];
+
+const types = {
+  INTJ: { name: '建筑师', desc: '独立、富有远见，擅长制定长远计划。你相信知识的力量，对低效和平庸几乎零容忍。内敛但意志坚定，是罕见的战略思考者。' },
+  INTP: { name: '逻辑学家', desc: '对理论和抽象概念充满热情，永远在寻找万物背后的规律。思维灵活、独立，享受智识上的探索，对已知答案往往持怀疑态度。' },
+  ENTJ: { name: '指挥官', desc: '天生的领导者，果断、有魄力，擅长组织资源和推动目标达成。思维清晰，直奔结果，对无能和拖沓极为不耐。' },
+  ENTP: { name: '辩论家', desc: '机智、充满创意，喜欢挑战一切既定规则。对新想法充满热情，擅长从多角度看问题，但容易在执行阶段失去兴趣。' },
+  INFJ: { name: '提倡者', desc: '少见的理想主义者，既有远见卓识，又有强烈的使命感。内敛但对他人有深刻洞察，追求有意义的改变。' },
+  INFP: { name: '调停者', desc: '内心有丰富的情感世界，忠于自己的价值观。温和、有同理心，在帮助他人找到意义方面有天赋。' },
+  ENFJ: { name: '主人公', desc: '天生的引路人，热情、有感召力。真心关心他人的成长，擅长激励团队，常常把别人的需求放在自己之前。' },
+  ENFP: { name: '竞选者', desc: '充满活力和创造力，对生活充满热情。善于发现他人的潜力，在人际关系中富有感染力，讨厌单调和重复。' },
+  ISTJ: { name: '物流师', desc: '可靠、负责，做事有始有终。重视传统和秩序，是任何团队中最值得信赖的支柱，承诺过的事情一定会完成。' },
+  ISFJ: { name: '守卫者', desc: '温暖、体贴，默默守护身边的人。注重细节，有很强的责任感，总在确保周围的人感到被照顾和被重视。' },
+  ESTJ: { name: '总经理', desc: '务实、直接，擅长管理事务和人员。尊重规则和传统，执行力极强，能把混乱的局面整理得井井有条。' },
+  ESFJ: { name: '执政官', desc: '热心、合群，极为关注他人的感受。在社交场合如鱼得水，擅长营造和谐氛围，是团队的润滑剂。' },
+  ISTP: { name: '鉴赏家', desc: '冷静、观察力敏锐，擅长在混乱中找出规律。喜欢动手解决问题，对机械和工具有天然的亲近感。' },
+  ISFP: { name: '探险家', desc: '温和、敏感，有独特的审美品味。活在当下，不喜欢冲突，以行动而非语言表达自己的关心。' },
+  ESTP: { name: '企业家', desc: '大胆、直接，充满活力。擅长在当下作出快速反应，天生的行动派，在危机中反而更加冷静。' },
+  ESFP: { name: '表演者', desc: '热情开朗，天生的表演者。享受当下，把快乐带给周围的人，对无聊和规则有天然的抵触。' },
+};
+
+let current = 0;
+let scores = { E: 0, I: 0, S: 0, N: 0, T: 0, F: 0, J: 0, P: 0 };
+const app = document.getElementById('app');
+
+function renderStart() {
+  app.innerHTML = `
+    <div class="start-title">MBTI 性格测试</div>
+    <div class="start-sub">通过 32 道题，探索你的性格类型。<br>没有对错之分，请凭第一感觉作答。</div>
+    <div class="start-info">预计用时 5 分钟 &nbsp;·&nbsp; 共 32 题</div>
+    <button class="btn-start" onclick="startTest()">开始测试</button>
+  `;
+}
+
+function startTest() {
+  current = 0;
+  scores = { E: 0, I: 0, S: 0, N: 0, T: 0, F: 0, J: 0, P: 0 };
+  renderQuestion();
+}
+
+function renderQuestion() {
+  const q = questions[current];
+  const pct = (current / questions.length) * 100;
+  app.innerHTML = `
+    <div class="progress-bar-bg"><div class="progress-bar" style="width:${pct}%"></div></div>
+    <div class="q-num">${current + 1} / ${questions.length}</div>
+    <div class="q-text">${q.text}</div>
+    <div class="options">
+      <button class="opt-btn" onclick="answer('a')">
+        <span class="opt-label">A</span>${q.a}
+      </button>
+      <button class="opt-btn" onclick="answer('b')">
+        <span class="opt-label">B</span>${q.b}
+      </button>
+    </div>
+  `;
+}
+
+function answer(choice) {
+  const q = questions[current];
+  const map = { EI: ['E','I'], SN: ['S','N'], TF: ['T','F'], JP: ['J','P'] };
+  const letters = map[q.dim];
+  scores[choice === 'a' ? letters[0] : letters[1]]++;
+  current++;
+  if (current < questions.length) {
+    renderQuestion();
+  } else {
+    renderResult();
+  }
+}
+
+function renderResult() {
+  const E = scores.E, I = scores.I;
+  const S = scores.S, N = scores.N;
+  const T = scores.T, F = scores.F;
+  const J = scores.J, P = scores.P;
+  const type = (E>=I?'E':'I') + (S>=N?'S':'N') + (T>=F?'T':'F') + (J>=P?'J':'P');
+  const info = types[type];
+
+  const dims = [
+    { l1: 'E 外向', l2: 'I 内向', v1: E, v2: I, total: E+I },
+    { l1: 'S 感知', l2: 'N 直觉', v1: S, v2: N, total: S+N },
+    { l1: 'T 思考', l2: 'F 情感', v1: T, v2: F, total: T+F },
+    { l1: 'J 判断', l2: 'P 感知', v1: J, v2: P, total: J+P },
+  ];
+
+  const dimsHtml = dims.map(d => {
+    const pct1 = Math.round(d.v1 / d.total * 100);
+    const win = d.v1 >= d.v2 ? d.l1 : d.l2;
+    return `
+      <div class="dim-item">
+        <div class="dim-label">${d.l1} vs ${d.l2}</div>
+        <div class="dim-bar-bg"><div class="dim-bar" style="width:${pct1}%"></div></div>
+        <div class="dim-text">${win} &nbsp;${pct1}%</div>
+      </div>`;
+  }).join('');
+
+  app.innerHTML = `
+    <div class="result-type">${type}</div>
+    <div class="result-name">${info.name}</div>
+    <div class="result-desc">${info.desc}</div>
+    <div class="dims">${dimsHtml}</div>
+    <button class="btn-restart" onclick="renderStart()">重新测试</button>
+  `;
+}
+
+renderStart();
+</script>
+</body>
+</html>
